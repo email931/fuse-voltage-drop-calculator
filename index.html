@@ -150,7 +150,7 @@ function drawFuse(shape,col,label){
 
 function calc(){
   const t=T[type.value],r=t.list[+amp.value]||t.list[0];
-  const [A,Rc,Vd,col,mR,mV]=r;
+  const [A,Rc,Vd,col]=r;
   drawFuse(t.shape,col,(A+'A'));
   const V=parseFloat(mv.value);
   const warn=[];
@@ -164,10 +164,9 @@ function calc(){
   $('out').innerHTML=I<1?`${fmt(I*1000,0)}<small>mA</small>`:`${fmt(I,I<10?2:1)}<small>A</small>`;
   const Is=I<1?`${fmt(I*1000,0)} mA`:`${fmt(I,I<10?2:1)} A`;
   $('sub').textContent=`${Is} = ${fmt(V,2)} mV ÷ ${rfmt(Ri)} mΩ`;
-  const src=m=>m.length>1?`the average of ${m.join(' and ')}`:m[0];
   $('why').textContent=Vd
-    ?`R is this fuse's resistance at this current. It rises as the fuse heats: ${rfmt(Rc)} mΩ cold (${src(mR)}), up to ${rfmt(Vd/A)} mΩ at its full ${A} A, a ${fmt(Vd,1)} mV drop (${src(mV)}).`
-    :`R is this fuse's cold resistance, ${rfmt(Rc)} mΩ (${src(mR)}). No full-load figure is published for this fuse, so the estimate doesn't allow for heating and may read high at heavier loads.`;
+    ?`R is this fuse's resistance at this current. It rises as the fuse heats: ${rfmt(Rc)} mΩ cold, up to ${rfmt(Vd/A)} mΩ at its full ${A} A, a ${fmt(Vd,1)} mV drop.`
+    :`R is this fuse's cold resistance, ${rfmt(Rc)} mΩ. No full-load figure is published for this fuse, so the estimate doesn't allow for heating and may read high at heavier loads.`;
   if(Vd&&V>Vd)warn.push(`${fmt(V,1)} mV is more than this fuse drops at its full rating (${fmt(Vd,1)} mV). Above the rating the estimate is a guess, and the fuse is overloaded.`);
   else if(!Vd&&I>A)warn.push(`This is above the fuse's ${A} A rating. Above the rating the estimate is a guess, and the fuse is overloaded.`);
   $('warn').textContent=warn.join(' ');
