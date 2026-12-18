@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuse voltage drop calculator</title>
+<meta name="claude:search" content="A calculator that estimates the current flowing through an automotive fuse from the millivolt drop measured across it. Pick the fuse type and amperage from large drop-downs, enter the reading, and get one estimated amperage with the Ohm's law equation worked out underneath. Covers ATO/ATC, Mini, Micro2, Maxi, JCase and glass AGC fuses using manufacturer datasheet resistance values. Also known as a parasitic draw or fuse current calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b10,#eef1fb);--mute:light-dark(#4a5068,#a7aec8);
+--strip:#1240e0;--pale:light-dark(#eef2ff,#141a33);--line:light-dark(#c9d2f5,#2a3360);--warn:light-dark(#a33a00,#ffb37a);--warnbg:light-dark(#fff1e6,#2a1a0e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--strip);color:#fff;padding:18px max(5vw,16px)}
+h1{font:600 clamp(26px,4.5vw,40px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0}
+header p{margin:6px 0 0;opacity:.85;font-size:15px}
+main{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 40px}
+label{display:block;font-weight:600;font-size:17px;margin:0 0 8px}
+.field{margin-bottom:20px}
+select,input{width:100%;font:600 22px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:var(--pale);border:2px solid var(--line);border-radius:12px;padding:16px 18px;min-height:64px}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 26px) 50%,calc(100% - 18px) 50%;background-size:8px 8px;background-repeat:no-repeat;padding-right:48px}
+select:focus-visible,input:focus-visible{outline:3px solid var(--strip);outline-offset:2px;border-color:var(--strip)}
+.mv{position:relative}
+.mv span{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:600 20px "Space Grotesk",sans-serif;color:var(--mute);pointer-events:none}
+.mv input{padding-right:64px}
+.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;background:var(--pale);border-radius:18px;padding:24px;margin-top:8px}
+@media(max-width:520px){.result{grid-template-columns:minmax(0,1fr)}.result svg{justify-self:center}}
+.result svg{width:96px;height:auto}
+.est{font-size:15px;font-weight:600;color:var(--mute);margin:0}
+.amps{font:700 clamp(48px,11vw,80px)/1 "Space Grotesk",system-ui,sans-serif;margin:4px 0 0;letter-spacing:-.02em;overflow-wrap:anywhere}
+.amps small{font-size:.45em;font-weight:600;margin-left:.15em}
+.eq{margin-top:24px;border:2px solid var(--line);border-radius:18px;padding:22px 24px}
+.eq h2{font:600 17px/1.2 Inter,sans-serif;margin:0 0 12px}
+.law{font:600 clamp(26px,5vw,34px)/1.2 "Space Grotesk",sans-serif;margin:0}
+.law i{font-style:normal;color:var(--strip)}
+:root[data-theme=dark] .law i{color:#8aa4ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .law i{color:#8aa4ff}}
+.sub{font:600 clamp(20px,4vw,26px)/1.3 "Space Grotesk",sans-serif;margin:10px 0 0;overflow-wrap:anywhere}
+.why{color:var(--mute);margin:14px 0 0;font-size:15px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 16px;margin:16px 0 0;font-weight:500;font-size:15px}
+.warn:empty{display:none}
+footer{color:var(--mute);font-size:14px;max-width:760px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+footer p{margin:0 0 8px}
+</style>
+</head>
+<body>
+<header>
+<h1>Fuse voltage drop calculator</h1>
+<p>For 12 V vehicle circuits. Measure the millivolts across a fuse and estimate the current flowing through it.</p>
+</header>
+<main>
+<div class="field">
+<label for="type">Fuse type</label>
+<select id="type"></select>
+</div>
+<div class="field">
+<label for="amp">Amperage</label>
+<select id="amp"></select>
+</div>
+<div class="field">
+<label for="mv">Voltage drop measured</label>
+<div class="mv"><input id="mv" type="number" inputmode="decimal" min="0" step="0.1" value="25" aria-describedby="mvunit"><span id="mvunit">mV</span></div>
+</div>
+
+<section class="result" aria-live="polite">
+<svg id="fuse" viewBox="0 0 100 130" aria-hidden="true"></svg>
+<div>
+<p class="est">Estimated current</p>
+<p class="amps" id="out">–</p>
+</div>
+</section>
+<p class="warn" id="warn"></p>
+
+<section class="eq">
+<h2>How it's worked out (Ohm's law)</h2>
+<p class="law"><i>I</i> = <i>V</i> ÷ <i>R</i></p>
+<p class="sub" id="sub"></p>
+<p class="why" id="why"></p>
+</section>
+</main>
+<footer>
+<p>Resistance values are typical figures from manufacturers' datasheets: Littelfuse ATO 257, MINI 297, MICRO2 327, MAXI 299, JCASE 495 and 312 glass, and Bussmann ATM and AGC. Where two makers list the same fuse, the two are averaged. Individual fuses vary from these figures.</p>
+<p>A fuse's resistance rises as it heats. The calculator uses the datasheet's cold resistance and its voltage drop at full rated current, and assumes the resistance climbs between them with the square of the current. Let the reading settle before you note it.</p>
+</footer>
+
+<script>
+{
+const C={black:'#1b1b1b',grey:'#9aa0a6',violet:'#7b3fb5',pink:'#f29ab8',tan:'#d9b47a',brown:'#7a4a1e',red:'#d92b2b',blue:'#1f6fe0',yellow:'#f4d21f',clear:'#e8eef2',green:'#22a04b',bluegreen:'#169c9c',orange:'#f07a1a',natural:'#efe7d6',glass:'#cfe3ea'};
+// Datasheet rows per maker: [amps, cold resistance mΩ, voltage drop at full rated current mV (null = not published)]
+// Where more than one maker lists a rating, the calculator averages them.
+const D={
+ato:{name:'Standard blade (ATO / ATC)',shape:'blade',
+  colors:{1:'black',2:'grey',3:'violet',4:'pink',5:'tan',7.5:'brown',10:'red',15:'blue',20:'yellow',25:'clear',30:'green',35:'bluegreen',40:'orange'},
+  makers:{'Littelfuse ATO 257':[[1,123,176],[2,53.5,141],[3,31.1,137],[4,22.8,136],[5,17.85,128],[7.5,10.91,116],[10,7.70,109],[15,4.80,102],[20,3.38,98],[25,2.52,92],[30,1.97,84],[35,1.61,87],[40,1.44,96]]}},
+mini:{name:'Mini blade',shape:'blade',
+  colors:{1:'black',2:'grey',3:'violet',4:'pink',5:'tan',7.5:'brown',10:'red',15:'blue',20:'yellow',25:'clear',30:'green'},
+  makers:{'Littelfuse MINI 297':[[2,55.6,171],[3,33.75,153],[4,23.48,121],[5,17.75,129],[7.5,10.85,135],[10,7.42,108],[15,4.58,98],[20,3.21,96],[25,2.36,86],[30,1.85,87]],
+          'Bussmann ATM':[[1,121,175],[2,49.7,140],[3,29.6,140],[4,23.8,136],[5,16.7,112],[7.5,11.1,112],[10,7.82,106],[15,4.93,99],[20,3.48,95],[25,2.58,92],[30,2.12,86]]}},
+micro:{name:'Micro2 blade',shape:'blade',
+  colors:{3:'violet',5:'tan',7.5:'brown',10:'red',15:'blue',20:'yellow',25:'clear',30:'green'},
+  makers:{'Littelfuse MICRO2 327':[[3,31.7,113],[5,17.4,116],[7.5,10.8,106],[10,7.7,102],[15,4.9,94],[20,3.5,91],[25,2.6,90],[30,2.1,88]]}},
+maxi:{name:'Maxi blade',shape:'maxi',
+  colors:{20:'yellow',25:'grey',30:'green',35:'brown',40:'orange',50:'red',60:'blue',70:'tan',80:'clear'},
+  makers:{'Littelfuse MAXI 299':[[20,3.10,76],[25,2.39,75],[30,1.95,77],[35,1.71,75],[40,1.42,75],[50,1.10,73],[60,0.89,77],[70,0.64,61],[80,0.54,62]]}},
+jcase:{name:'JCase cartridge',shape:'jcase',
+  colors:{20:'blue',25:'natural',30:'pink',40:'green',50:'red',60:'yellow'},
+  makers:{'Littelfuse JCASE 495':[[20,4.29,106],[25,3.28,101],[30,2.12,91],[40,1.30,87],[50,0.99,88],[60,0.76,87]]}},
+agc:{name:'Glass (AGC / 3AG)',shape:'glass',colors:{},
+  makers:{'Bussmann AGC':[[1,190,310],[1.25,145,350],[1.5,115,270],[2,78,280],[2.5,57,310],[3,45,250],[4,30,220],[5,24,230],[6,20,230],[7,17,230],[7.5,14.6,null],[8,14,190],[9,12,180],[10,8,200],[12,7.0,null],[14,6.2,null],[15,6,140],[20,4,120],[25,3,110],[30,2,120],[35,1.4,null],[40,1.9,null]],
+          'Littelfuse 312':[[1,189,null],[1.25,138,null],[1.5,103,null],[2,70,null],[2.5,51,null],[3,42.4,null],[4,29.1,null],[5,22.3,null],[6,17.7,null],[7,14.5,null],[8,12.1,null],[10,9.25,null],[12,7.1,null],[15,5.2,null],[20,3.4,null],[25,2.4,null],[30,1.9,null],[35,1.3,null]]}}
+};
+// Build one averaged list per fuse type: [amps, cold mΩ, drop mV|null, colour, makers used for cold, makers used for drop]
+const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+const T={};
+for(const [k,d] of Object.entries(D)){
+  const by={};
+  for(const [m,rows] of Object.entries(d.makers))for(const [A,R,V] of rows){(by[A]??={R:[],V:[],mR:[],mV:[]});by[A].R.push(R);by[A].mR.push(m);if(V!=null){by[A].V.push(V);by[A].mV.push(m)}}
+  T[k]={name:d.name,shape:d.shape,list:Object.keys(by).map(Number).sort((a,b)=>a-b).map(A=>{const b=by[A];return[A,avg(b.R),b.V.length?avg(b.V):null,d.colors[A]||'glass',b.mR,b.mV]})};
+}
+const nice={bluegreen:'Blue-green',natural:'Natural',glass:''};
+const cap=s=>nice[s]??s[0].toUpperCase()+s.slice(1);
+const $=id=>document.getElementById(id);
+const type=$('type'),amp=$('amp'),mv=$('mv');
+const fmt=(n,d)=>Number(n.toFixed(d)).toLocaleString(undefined,{maximumFractionDigits:d});
+const rfmt=r=>fmt(r,r<1?3:r<10?2:r<100?1:0);
+
+type.innerHTML=Object.entries(T).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('');
+function fillAmps(keep){
+  const t=T[type.value];
+  amp.innerHTML=t.list.map((r,i)=>`<option value="${i}">${r[0]} A${cap(r[3])?' · '+cap(r[3]):''}</option>`).join('');
+  const i=t.list.findIndex(r=>r[0]==keep);
+  amp.value=i>=0?i:Math.min(t.list.findIndex(r=>r[0]>=10)<0?0:t.list.findIndex(r=>r[0]>=10),t.list.length-1);
+}
+
+function drawFuse(shape,col,label){
+  const f=C[col],s=$('fuse');
+  const lbl=`<text x="50" y="${shape==='glass'?70:46}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="22" fill="${['black','brown','violet','blue','red','green','bluegreen'].includes(col)?'#fff':'#111'}">${label}</text>`;
+  if(shape==='glass'){
+    s.innerHTML=`<rect x="34" y="6" width="32" height="20" rx="3" fill="#b9bec4" stroke="#7d848c"/><rect x="34" y="104" width="32" height="20" rx="3" fill="#b9bec4" stroke="#7d848c"/><rect x="38" y="26" width="24" height="78" fill="${f}" fill-opacity=".55" stroke="#7d9aa4"/><path d="M50 26 C44 50 56 80 50 104" stroke="#8a8f94" stroke-width="2" fill="none"/>`;
+    return;
+  }
+  const w=shape==='blade'?70:84,x=(100-w)/2,h=shape==='jcase'?78:62;
+  const legs=shape==='jcase'?'':`<rect x="${x+8}" y="${h+6}" width="14" height="44" fill="#c9ced3" stroke="#8a9096"/><rect x="${100-x-22}" y="${h+6}" width="14" height="44" fill="#c9ced3" stroke="#8a9096"/>`;
+  s.innerHTML=legs+`<rect x="${x}" y="8" width="${w}" height="${h}" rx="8" fill="${f}" stroke="rgba(0,0,0,.35)"/><rect x="${x}" y="8" width="${w}" height="10" rx="5" fill="#fff" fill-opacity=".25"/>${shape==='jcase'?`<rect x="${x+10}" y="${h-4}" width="${w-20}" height="14" rx="3" fill="#000" fill-opacity=".25"/>`:''}`+lbl;
+}
+
+function calc(){
+  const t=T[type.value],r=t.list[+amp.value]||t.list[0];
+  const [A,Rc,Vd,col,mR,mV]=r;
+  drawFuse(t.shape,col,(A+'A'));
+  const V=parseFloat(mv.value);
+  const warn=[];
+  if(!(V>=0)){$('out').textContent='–';$('sub').textContent='Enter the millivolt reading.';$('why').textContent='';$('warn').textContent='';return}
+  // R(I) = Rc·(1 + k·(I/A)²); k from the datasheet's full-load drop
+  const k=Vd?Vd/A/Rc-1:0;
+  const R=I=>Rc*(1+k*(I/A)**2);
+  let lo=0,hi=V/Rc;
+  for(let n=0;n<60;n++){const m=(lo+hi)/2;(m*R(m)<V?lo=m:hi=m)}
+  const I=(lo+hi)/2,Ri=R(I);
+  $('out').innerHTML=I<1?`${fmt(I*1000,0)}<small>mA</small>`:`${fmt(I,I<10?2:1)}<small>A</small>`;
+  const Is=I<1?`${fmt(I*1000,0)} mA`:`${fmt(I,I<10?2:1)} A`;
+  $('sub').textContent=`${Is} = ${fmt(V,2)} mV ÷ ${rfmt(Ri)} mΩ`;
+  const src=m=>m.length>1?`the average of ${m.join(' and ')}`:m[0];
+  $('why').textContent=Vd
+    ?`R is this fuse's resistance at this current. It rises as the fuse heats: ${rfmt(Rc)} mΩ cold (${src(mR)}), up to ${rfmt(Vd/A)} mΩ at its full ${A} A, a ${fmt(Vd,1)} mV drop (${src(mV)}).`
+    :`R is this fuse's cold resistance, ${rfmt(Rc)} mΩ (${src(mR)}). No full-load figure is published for this fuse, so the estimate doesn't allow for heating and may read high at heavier loads.`;
+  if(Vd&&V>Vd)warn.push(`${fmt(V,1)} mV is more than this fuse drops at its full rating (${fmt(Vd,1)} mV). Above the rating the estimate is a guess, and the fuse is overloaded.`);
+  else if(!Vd&&I>A)warn.push(`This is above the fuse's ${A} A rating. Above the rating the estimate is a guess, and the fuse is overloaded.`);
+  $('warn').textContent=warn.join(' ');
+}
+
+type.addEventListener('change',()=>{fillAmps(amp.dataset.last);calc()});
+amp.addEventListener('change',()=>{amp.dataset.last=T[type.value].list[+amp.value][0];calc()});
+mv.addEventListener('input',calc);
+fillAmps(10);amp.dataset.last=T[type.value].list[+amp.value][0];calc();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
