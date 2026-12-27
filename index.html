@@ -4,84 +4,138 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fuse voltage drop calculator</title>
-<meta name="claude:search" content="A calculator that estimates the current flowing through an automotive fuse from the millivolt drop measured across it. Pick the fuse type and amperage from large drop-downs, enter the reading, and get one estimated amperage with the Ohm's law equation worked out underneath. Covers ATO/ATC, Mini, Micro2, Maxi, JCase and glass AGC fuses using manufacturer datasheet resistance values. Also known as a parasitic draw or fuse current calculator.">
+<meta name="claude:search" content="A calculator that estimates the current flowing through an automotive fuse from the millivolt drop measured across it. Pick the fuse type and amperage from large drop-downs, enter the meter reading, and see one estimated amperage beside a drawing of meter probes on the fuse, with Ohm's law worked out as voltage drop divided by resistance. Covers ATO/ATC, Mini, Micro2, Maxi, JCase and glass AGC fuses for 12 V vehicles, using manufacturer datasheet values. Also called a parasitic draw or fuse current calculator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0b10,#eef1fb);--mute:light-dark(#4a5068,#a7aec8);
---strip:#1240e0;--pale:light-dark(#eef2ff,#141a33);--line:light-dark(#c9d2f5,#2a3360);--warn:light-dark(#a33a00,#ffb37a);--warnbg:light-dark(#fff1e6,#2a1a0e)}
+--bg:light-dark(#f4f6fd,#080b16);--card:light-dark(#ffffff,#111628);--ink:light-dark(#0b0b10,#eef1fb);--mute:light-dark(#4a5068,#a3abc6);
+--cobalt:#1240e0;--cobalt-ink:light-dark(#1240e0,#8aa4ff);--pale:light-dark(#eef2ff,#182042);--line:light-dark(#d3daf5,#262f57);
+--warn:light-dark(#9a3412,#ffb37a);--warnbg:light-dark(#fff3e8,#2b1b0d);--warnline:light-dark(#fdba74,#7c3a10);
+--shadow:light-dark(0 1px 2px rgba(16,24,64,.06),0 0 0 transparent);--shadow2:light-dark(0 12px 32px -12px rgba(18,64,224,.25),0 0 0 transparent)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-header{background:var(--strip);color:#fff;padding:18px max(5vw,16px)}
-h1{font:600 clamp(26px,4.5vw,40px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0}
-header p{margin:6px 0 0;opacity:.85;font-size:15px}
-main{max-width:760px;margin:0 auto;padding:24px max(4vw,16px) 40px}
-label{display:block;font-weight:600;font-size:17px;margin:0 0 8px}
-.field{margin-bottom:20px}
-select,input{width:100%;font:600 22px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:var(--pale);border:2px solid var(--line);border-radius:12px;padding:16px 18px;min-height:64px}
-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 26px) 50%,calc(100% - 18px) 50%;background-size:8px 8px;background-repeat:no-repeat;padding-right:48px}
-select:focus-visible,input:focus-visible{outline:3px solid var(--strip);outline-offset:2px;border-color:var(--strip)}
-.mv{position:relative}
-.mv span{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:600 20px "Space Grotesk",sans-serif;color:var(--mute);pointer-events:none}
-.mv input{padding-right:64px}
-.result{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;background:var(--pale);border-radius:18px;padding:24px;margin-top:8px}
-@media(max-width:520px){.result{grid-template-columns:minmax(0,1fr)}.result svg{justify-self:center}}
-.result svg{width:96px;height:auto}
-.est{font-size:15px;font-weight:600;color:var(--mute);margin:0}
-.amps{font:700 clamp(48px,11vw,80px)/1 "Space Grotesk",system-ui,sans-serif;margin:4px 0 0;letter-spacing:-.02em;overflow-wrap:anywhere}
-.amps small{font-size:.45em;font-weight:600;margin-left:.15em}
-.eq{margin-top:24px;border:2px solid var(--line);border-radius:18px;padding:22px 24px}
-.eq h2{font:600 17px/1.2 Inter,sans-serif;margin:0 0 12px}
-.law{font:600 clamp(26px,5vw,34px)/1.2 "Space Grotesk",sans-serif;margin:0}
-.law i{font-style:normal;color:var(--strip)}
-:root[data-theme=dark] .law i{color:#8aa4ff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .law i{color:#8aa4ff}}
-.sub{font:600 clamp(20px,4vw,26px)/1.3 "Space Grotesk",sans-serif;margin:10px 0 0;overflow-wrap:anywhere}
-.why{color:var(--mute);margin:14px 0 0;font-size:15px}
-.warn{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 16px;margin:16px 0 0;font-weight:500;font-size:15px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+header{background:var(--cobalt);color:#fff;padding:22px max(4vw,16px) 26px}
+.hd{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:14px}
+.hd svg{flex:none;width:40px;height:40px}
+h1{font:700 clamp(26px,4vw,38px)/1.05 "Space Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:#dbe4ff;font-size:15px}
+main{max-width:1120px;margin:0 auto;padding:24px max(4vw,16px) 8px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:880px){main{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:stretch}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,3vw,28px);box-shadow:var(--shadow)}
+h2{font:600 19px/1.2 "Space Grotesk",system-ui,sans-serif;margin:0 0 18px}
+label{display:block;font-weight:600;font-size:16px;margin:0 0 8px}
+.field+.field{margin-top:18px}
+select,input{width:100%;font:600 21px/1.2 Inter,system-ui,sans-serif;color:var(--ink);background:var(--pale);border:2px solid transparent;border-radius:14px;padding:0 18px;height:64px;transition:border-color .15s,background-color .15s}
+select{appearance:none;cursor:pointer;padding-right:52px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%231240e0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 20px center}
+select:hover,input:hover{border-color:var(--line)}
+select:focus-visible,input:focus-visible{outline:none;border-color:var(--cobalt);background-color:var(--card)}
+.swatchsel{position:relative}
+.swatchsel i{position:absolute;left:16px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+.swatchsel i[hidden]{display:none}
+.swatchsel i:not([hidden])+select{padding-left:56px}
+.mv{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:8px}
+.mv button{height:64px;border:0;border-radius:14px;background:var(--pale);color:var(--cobalt-ink);font:600 30px/1 "Space Grotesk",sans-serif;cursor:pointer;transition:background-color .15s}
+.mv button:hover{background:var(--line)}
+.mv button:focus-visible{outline:3px solid var(--cobalt);outline-offset:2px}
+.mvbox{position:relative}
+.mvbox input{text-align:center;padding:0 52px;font:700 26px/1 "Space Grotesk",sans-serif;-moz-appearance:textfield}
+.mvbox input::-webkit-outer-spin-button,.mvbox input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.mvbox span{position:absolute;right:18px;top:50%;transform:translateY(-50%);font:600 18px "Space Grotesk",sans-serif;color:var(--mute);pointer-events:none}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.result{background:var(--cobalt);color:#fff;border-radius:20px;padding:clamp(20px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 20px;align-items:center;box-shadow:var(--shadow2);overflow:hidden;position:relative}
+@media(max-width:560px){.result{grid-template-columns:minmax(0,1fr)}}
+.result svg{width:100%;max-width:300px;height:auto;justify-self:center;overflow:visible}
+.est{font-size:15px;font-weight:600;color:#c7d4ff;margin:0}
+.amps{font:700 clamp(56px,9vw,92px)/.95 "Space Grotesk",system-ui,sans-serif;margin:6px 0 0;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.amps small{font-size:.42em;font-weight:600;margin-left:.12em;letter-spacing:0;color:#dbe4ff}
+.of{margin:10px 0 0;font-size:15px;color:#dbe4ff}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:14px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:6px;background:#fff;transition:width .25s}
+.bar.over b{background:#ffb37a}
+.warn{grid-column:1/-1;background:var(--warnbg);color:var(--warn);border:1px solid var(--warnline);border-radius:14px;padding:12px 16px;margin:0;font-weight:500;font-size:15px}
 .warn:empty{display:none}
-footer{color:var(--mute);font-size:14px;max-width:760px;margin:0 auto;padding:0 max(4vw,16px) 40px}
-footer p{margin:0 0 8px}
+.eq{grid-column:1/-1}
+.tiles{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+@media(max-width:640px){.tiles{grid-template-columns:minmax(0,1fr)}.op{justify-self:center;line-height:1}}
+.tile{background:var(--pale);border-radius:16px;padding:16px 18px}
+.tile.ans{background:var(--cobalt);color:#fff}
+.tile small{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.tile.ans small{color:#c7d4ff}
+.tile b{display:block;font:700 clamp(24px,3vw,30px)/1.1 "Space Grotesk",sans-serif;margin-top:6px;white-space:nowrap}
+.tile b em{font-style:normal;color:var(--cobalt-ink);margin-right:.25em}
+.tile.ans b em{color:#c7d4ff}
+.op{font:600 34px/1 "Space Grotesk",sans-serif;color:var(--mute);text-align:center}
+.law{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:16px}
+.law h2{margin:0}
+.law code{font:600 20px "Space Grotesk",sans-serif;color:var(--cobalt-ink)}
+.why{color:var(--mute);margin:16px 0 0;font-size:15px;max-width:72ch}
+footer{max-width:1120px;margin:0 auto;padding:12px max(4vw,16px) 40px;color:var(--mute);font-size:14px}
+footer p{margin:0 0 8px;max-width:90ch}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
+<div class="hd">
+<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="4" width="28" height="22" rx="5" fill="#fff"/><rect x="11" y="26" width="6" height="11" rx="1" fill="#c7d4ff"/><rect x="23" y="26" width="6" height="11" rx="1" fill="#c7d4ff"/><path d="M12 15h4l2-5 4 10 2-5h4" fill="none" stroke="#1240e0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<div>
 <h1>Fuse voltage drop calculator</h1>
-<p>For 12 V vehicle circuits. Measure the millivolts across a fuse and estimate the current flowing through it.</p>
+<p>For 12 V vehicle circuits. Measure across a fuse to estimate the current through it.</p>
+</div>
+</div>
 </header>
+
 <main>
+<section class="card" aria-labelledby="h-in">
+<h2 id="h-in">Your reading</h2>
 <div class="field">
 <label for="type">Fuse type</label>
 <select id="type"></select>
 </div>
 <div class="field">
 <label for="amp">Amperage</label>
-<select id="amp"></select>
+<div class="swatchsel"><i id="sw" hidden></i><select id="amp"></select></div>
 </div>
 <div class="field">
-<label for="mv">Voltage drop measured</label>
-<div class="mv"><input id="mv" type="number" inputmode="decimal" min="0" step="0.1" value="25" aria-describedby="mvunit"><span id="mvunit">mV</span></div>
+<label for="mv">Voltage drop across the fuse</label>
+<div class="mv">
+<button type="button" id="dn" aria-label="Decrease by 0.1 millivolt">−</button>
+<div class="mvbox"><input id="mv" type="number" inputmode="decimal" min="0" step="0.1" value="25" aria-describedby="mvunit mvhint"><span id="mvunit">mV</span></div>
+<button type="button" id="up" aria-label="Increase by 0.1 millivolt">+</button>
 </div>
-
-<section class="result" aria-live="polite">
-<svg id="fuse" viewBox="0 0 100 130" aria-hidden="true"></svg>
-<div>
-<p class="est">Estimated current</p>
-<p class="amps" id="out">–</p>
+<p class="hint" id="mvhint">Set your meter to millivolts and touch the probes to the fuse's two test points.</p>
 </div>
 </section>
+
+<section class="result" aria-live="polite" aria-labelledby="h-out">
+<svg id="fuse" viewBox="0 0 220 230" aria-hidden="true"></svg>
+<div>
+<p class="est" id="h-out">Estimated current</p>
+<p class="amps" id="out">–</p>
+<p class="of" id="of"></p>
+<div class="bar" id="bar"><b id="barfill"></b></div>
+</div>
+</section>
+
 <p class="warn" id="warn"></p>
 
-<section class="eq">
-<h2>How it's worked out (Ohm's law)</h2>
-<p class="law"><i>I</i> = <i>V</i> ÷ <i>R</i></p>
-<p class="sub" id="sub"></p>
+<section class="card eq" aria-labelledby="h-eq">
+<div class="law"><h2 id="h-eq">How it's worked out: Ohm's law</h2><code>I = V ÷ R</code></div>
+<div class="tiles">
+<div class="tile"><small>Voltage drop</small><b><em>V</em><span id="tV"></span></b></div>
+<div class="op" aria-hidden="true">÷</div>
+<div class="tile"><small>Fuse resistance</small><b><em>R</em><span id="tR"></span></b></div>
+<div class="op" aria-hidden="true">=</div>
+<div class="tile ans"><small>Current</small><b><em>I</em><span id="tI"></span></b></div>
+</div>
 <p class="why" id="why"></p>
 </section>
 </main>
+
 <footer>
 <p>Resistance values are typical figures from manufacturers' datasheets: Littelfuse ATO 257, MINI 297, MICRO2 327, MAXI 299, JCASE 495 and 312 glass, and Bussmann ATM and AGC. Where two makers list the same fuse, the two are averaged. Individual fuses vary from these figures.</p>
 <p>A fuse's resistance rises as it heats. The calculator uses the datasheet's cold resistance and its voltage drop at full rated current, and assumes the resistance climbs between them with the square of the current. Let the reading settle before you note it.</p>
@@ -127,54 +181,79 @@ const $=id=>document.getElementById(id);
 const type=$('type'),amp=$('amp'),mv=$('mv');
 const fmt=(n,d)=>Number(n.toFixed(d)).toLocaleString(undefined,{maximumFractionDigits:d});
 const rfmt=r=>fmt(r,r<1?3:r<10?2:r<100?1:0);
+const dark=new Set(['black','brown','violet','blue','red','green','bluegreen']);
 
 type.innerHTML=Object.entries(T).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('');
 function fillAmps(keep){
   const t=T[type.value];
   amp.innerHTML=t.list.map((r,i)=>`<option value="${i}">${r[0]} A${cap(r[3])?' · '+cap(r[3]):''}</option>`).join('');
-  const i=t.list.findIndex(r=>r[0]==keep);
-  amp.value=i>=0?i:Math.min(t.list.findIndex(r=>r[0]>=10)<0?0:t.list.findIndex(r=>r[0]>=10),t.list.length-1);
+  const i=t.list.findIndex(r=>r[0]==keep),ten=t.list.findIndex(r=>r[0]>=10);
+  amp.value=i>=0?i:(ten<0?0:ten);
 }
 
-function drawFuse(shape,col,label){
-  const f=C[col],s=$('fuse');
-  const lbl=`<text x="50" y="${shape==='glass'?70:46}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="22" fill="${['black','brown','violet','blue','red','green','bluegreen'].includes(col)?'#fff':'#111'}">${label}</text>`;
+// Meter probes on the fuse's two test points
+function probes(lx,rx,y){
+  const p=(x,dir,col)=>{const sx=Math.max(8,Math.min(212,x+dir*58));return`<path d="M${sx} -8 C${sx} ${y-60},${x+dir*6} ${y-70},${x} ${y-38}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>
+  <rect x="${x-7}" y="${y-44}" width="14" height="30" rx="5" fill="${col}"/><rect x="${x-2}" y="${y-16}" width="4" height="14" rx="1" fill="#e5e7eb"/>`};
+  return p(lx,-1,'#ef4444')+p(rx,1,'#1f2937');
+}
+function drawFuse(shape,col,A){
+  const f=C[col],s=$('fuse'),txt=dark.has(col)?'#fff':'#111';
+  const lbl=(x,y,size=26)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="${size}" fill="${txt}">${A}A</text>`;
+  const shadow='<ellipse cx="110" cy="222" rx="70" ry="6" fill="#000" opacity=".18"/>';
   if(shape==='glass'){
-    s.innerHTML=`<rect x="34" y="6" width="32" height="20" rx="3" fill="#b9bec4" stroke="#7d848c"/><rect x="34" y="104" width="32" height="20" rx="3" fill="#b9bec4" stroke="#7d848c"/><rect x="38" y="26" width="24" height="78" fill="${f}" fill-opacity=".55" stroke="#7d9aa4"/><path d="M50 26 C44 50 56 80 50 104" stroke="#8a8f94" stroke-width="2" fill="none"/>`;
+    s.innerHTML=shadow+`<rect x="20" y="120" width="180" height="44" rx="22" fill="#e8f3f7" fill-opacity=".35" stroke="#e2e8f0" stroke-width="2"/>
+    <path d="M50 142 C80 128,140 156,170 142" stroke="#cbd5e1" stroke-width="3" fill="none"/>
+    <rect x="14" y="116" width="46" height="52" rx="8" fill="#cbd5e1"/><rect x="160" y="116" width="46" height="52" rx="8" fill="#cbd5e1"/>
+    <rect x="14" y="116" width="46" height="12" rx="6" fill="#fff" opacity=".5"/><rect x="160" y="116" width="46" height="12" rx="6" fill="#fff" opacity=".5"/>
+    <text x="110" y="200" text-anchor="middle" font-family="Space Grotesk,sans-serif" font-weight="700" font-size="24" fill="#fff">${A}A</text>`+probes(37,183,116);
     return;
   }
-  const w=shape==='blade'?70:84,x=(100-w)/2,h=shape==='jcase'?78:62;
-  const legs=shape==='jcase'?'':`<rect x="${x+8}" y="${h+6}" width="14" height="44" fill="#c9ced3" stroke="#8a9096"/><rect x="${100-x-22}" y="${h+6}" width="14" height="44" fill="#c9ced3" stroke="#8a9096"/>`;
-  s.innerHTML=legs+`<rect x="${x}" y="8" width="${w}" height="${h}" rx="8" fill="${f}" stroke="rgba(0,0,0,.35)"/><rect x="${x}" y="8" width="${w}" height="10" rx="5" fill="#fff" fill-opacity=".25"/>${shape==='jcase'?`<rect x="${x+10}" y="${h-4}" width="${w-20}" height="14" rx="3" fill="#000" fill-opacity=".25"/>`:''}`+lbl;
+  if(shape==='jcase'){
+    s.innerHTML=shadow+`<rect x="40" y="96" width="140" height="120" rx="14" fill="${f}" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/><rect x="40" y="96" width="140" height="18" rx="9" fill="#fff" opacity=".25"/>
+    <rect x="62" y="112" width="26" height="16" rx="4" fill="#000" opacity=".35"/><rect x="132" y="112" width="26" height="16" rx="4" fill="#000" opacity=".35"/>
+    <rect x="68" y="116" width="14" height="8" rx="2" fill="#d1d5db"/><rect x="138" y="116" width="14" height="8" rx="2" fill="#d1d5db"/>`+lbl(110,182,30)+probes(75,145,118);
+    return;
+  }
+  const w=shape==='maxi'?150:120,x=110-w/2,top=92,h=shape==='maxi'?78:70,lw=shape==='maxi'?26:20,lx=x+14,rx=x+w-14-lw;
+  s.innerHTML=shadow+`<rect x="${lx}" y="${top+h-6}" width="${lw}" height="${220-top-h}" rx="3" fill="#d1d5db"/><rect x="${rx}" y="${top+h-6}" width="${lw}" height="${220-top-h}" rx="3" fill="#d1d5db"/>
+  <rect x="${lx}" y="${top+h-6}" width="6" height="${220-top-h}" fill="#fff" opacity=".45"/><rect x="${rx}" y="${top+h-6}" width="6" height="${220-top-h}" fill="#fff" opacity=".45"/>
+  <rect x="${x}" y="${top}" width="${w}" height="${h}" rx="12" fill="${f}" stroke="#fff" stroke-opacity=".7" stroke-width="2.5"/>
+  <rect x="${x}" y="${top}" width="${w}" height="16" rx="8" fill="#fff" opacity=".28"/>
+  <rect x="${lx+lw/2-6}" y="${top-6}" width="12" height="12" rx="3" fill="#e5e7eb" stroke="#9ca3af"/><rect x="${rx+lw/2-6}" y="${top-6}" width="12" height="12" rx="3" fill="#e5e7eb" stroke="#9ca3af"/>`
+  +lbl(110,top+h/2+12)+probes(lx+lw/2,rx+lw/2,top);
 }
 
+function show(I){return I<1?[fmt(I*1000,0),'mA']:[fmt(I,I<10?2:1),'A']}
 function calc(){
   const t=T[type.value],r=t.list[+amp.value]||t.list[0];
   const [A,Rc,Vd,col]=r;
-  drawFuse(t.shape,col,(A+'A'));
+  drawFuse(t.shape,col,A);
+  const sw=$('sw');sw.hidden=col==='glass';sw.style.background=C[col];
   const V=parseFloat(mv.value);
-  const warn=[];
-  if(!(V>=0)){$('out').textContent='–';$('sub').textContent='Enter the millivolt reading.';$('why').textContent='';$('warn').textContent='';return}
+  if(!(V>=0)){$('out').textContent='–';$('of').textContent='Enter the millivolt reading.';['tV','tR','tI','why','warn'].forEach(i=>$(i).textContent='');$('barfill').style.width='0';return}
   // R(I) = Rc·(1 + k·(I/A)²); k from the datasheet's full-load drop
   const k=Vd?Vd/A/Rc-1:0;
   const R=I=>Rc*(1+k*(I/A)**2);
   let lo=0,hi=V/Rc;
   for(let n=0;n<60;n++){const m=(lo+hi)/2;(m*R(m)<V?lo=m:hi=m)}
-  const I=(lo+hi)/2,Ri=R(I);
-  $('out').innerHTML=I<1?`${fmt(I*1000,0)}<small>mA</small>`:`${fmt(I,I<10?2:1)}<small>A</small>`;
-  const Is=I<1?`${fmt(I*1000,0)} mA`:`${fmt(I,I<10?2:1)} A`;
-  $('sub').textContent=`${Is} = ${fmt(V,2)} mV ÷ ${rfmt(Ri)} mΩ`;
+  const I=(lo+hi)/2,Ri=R(I),[n,u]=show(I),pct=I/A*100;
+  $('out').innerHTML=`${n}<small>${u}</small>`;
+  $('of').textContent=`About ${fmt(pct,0)}% of this fuse's ${A} A rating`;
+  const b=$('bar');b.classList.toggle('over',pct>100);$('barfill').style.width=Math.min(pct,100)+'%';
+  $('tV').textContent=`${fmt(V,2)} mV`;$('tR').textContent=`${rfmt(Ri)} mΩ`;$('tI').textContent=`${n} ${u}`;
   $('why').textContent=Vd
-    ?`R is this fuse's resistance at this current. It rises as the fuse heats: ${rfmt(Rc)} mΩ cold, up to ${rfmt(Vd/A)} mΩ at its full ${A} A, a ${fmt(Vd,1)} mV drop.`
-    :`R is this fuse's cold resistance, ${rfmt(Rc)} mΩ. No full-load figure is published for this fuse, so the estimate doesn't allow for heating and may read high at heavier loads.`;
-  if(Vd&&V>Vd)warn.push(`${fmt(V,1)} mV is more than this fuse drops at its full rating (${fmt(Vd,1)} mV). Above the rating the estimate is a guess, and the fuse is overloaded.`);
-  else if(!Vd&&I>A)warn.push(`This is above the fuse's ${A} A rating. Above the rating the estimate is a guess, and the fuse is overloaded.`);
-  $('warn').textContent=warn.join(' ');
+    ?`R is this fuse's resistance at this current. It rises as the fuse heats: ${rfmt(Rc)} mΩ cold, up to ${rfmt(Vd/A)} mΩ at its full ${A} A, a ${fmt(Vd,1)} mV drop. Millivolts divided by milliohms gives amps.`
+    :`R is this fuse's cold resistance, ${rfmt(Rc)} mΩ. No full-load figure is published for this fuse, so the estimate doesn't allow for heating and may read high at heavier loads. Millivolts divided by milliohms gives amps.`;
+  $('warn').textContent=(Vd&&V>Vd)?`${fmt(V,1)} mV is more than this fuse drops at its full rating (${fmt(Vd,1)} mV). Above the rating the estimate is a guess, and the fuse is overloaded.`
+    :(!Vd&&I>A)?`This is above the fuse's ${A} A rating. Above the rating the estimate is a guess, and the fuse is overloaded.`:'';
 }
+function step(d){const v=Math.max(0,Math.round(((parseFloat(mv.value)||0)+d)*10)/10);mv.value=v;mv.dispatchEvent(new Event('input',{bubbles:true}))}
 
 type.addEventListener('change',()=>{fillAmps(amp.dataset.last);calc()});
 amp.addEventListener('change',()=>{amp.dataset.last=T[type.value].list[+amp.value][0];calc()});
 mv.addEventListener('input',calc);
+$('up').addEventListener('click',()=>step(.1));$('dn').addEventListener('click',()=>step(-.1));
 fillAmps(10);amp.dataset.last=T[type.value].list[+amp.value][0];calc();
 }
 </script>
